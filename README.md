@@ -2,7 +2,7 @@
 
 将 `mechdog_navigation` 纯算法库（SensorFusion + PathPlanner）封装为 ROS2 节点，作为机械狗巡检的**局部安全层**，与 `quadruped_ws` 全局栈（Nav2 + 激光雷达 + AMCL + 栅格地图 + 安全闸门 + STM32 底盘桥）通过话题对接，构成完整的三库系统。
 
-> **真机状态（2026-09-25）**：已在 Pi 5B（Ubuntu 24.04 + Jazzy + Astra Pro）跑通 —— 深度订阅 ≈30Hz、控制路径端到端 **≈34ms**（不过网络；证据 `docs/PERF_TIMING_EVIDENCE.md`）；上位机/远程接口用 `/safety/terrain_grid`（4848 B/帧 ≈ **0.39 Mbit/s**，2.4GHz 弱网可传）。当前代码版本 **v2.9.23**。
+> **真机状态（2026-09-25）**：已在 Pi 5B（Ubuntu 24.04 + Jazzy + Astra Pro）跑通 —— 深度订阅 ≈30Hz、控制路径端到端 **≈34ms**（不过网络；证据 `docs/PERF_TIMING_EVIDENCE.md`）；上位机/远程接口用 `/safety/terrain_grid`（4848 B/帧 ≈ **0.39 Mbit/s**，2.4GHz 弱网可传）。当前代码版本 **v2.9.25**（跨仓锁 `MECHDOG_CORE_VERSION_REQUIRED = 20925`；L0 速度仲裁已接入 `safety_node`，默认关 `arbiter_enable:=false`）。
 
 ## 三库架构总览
 
@@ -122,7 +122,7 @@ ros2 run mechdog_ultrasonic ultrasonic_node
 - **底盘通信**：`chassis_bridge_node` 订阅 `/cmd_vel`。默认 `bridge_type:=simulated`；真机 `bridge_type:=stm32` 时本包直接串口发 21 字节帧（协议同师兄）。**联调默认让 `wheel_board_bridge_node` 管串口，本包保持 simulated**，避免双写。**v2.9.23 (批B B12)**：上游看门狗 —— `/cmd_vel` 静默超 `cmd_vel_timeout_ms`（默认 500ms）⇒ 告警 + 周期性零速兜底帧（防 STM32 永久保持最后指令）。
 - **ROS2 版本**：本包按 Jazzy（Ubuntu 24.04）写法；若环境是 Humble（22.04），代码无需改，仅构建环境不同。
 - **rgb_stream 安全**：`rgb_stream` 是无鉴权调试服务，绑定 `0.0.0.0`，局域网内任何设备都可查看摄像头画面与距离数据。仅限可信局域网调试使用，不要暴露到公网；如需长期运行建议改绑 `127.0.0.1`（改 `main` 中 `addr.sin_addr.s_addr`）或加反向代理鉴权。
-- **速度仲裁**：当前 safety_node 直接发布自己的规划结果。接入 Nav2 后，建议将 Nav2 输出作为闸门输入的另一个发布者（师兄闸门天然支持多输入），本层仅在检测到悬崖/近距障碍时覆盖输出。
+- **速度仲裁**：已由上条 **L0 速度仲裁（v2.9.25）**取代旧做法（v2.9.24 及以前是"本节点直接决策 + 建议 Nav2 另挂一路发布者"）。现在两条路二选一，由 `arbiter_enable` 决定：`false`（默认）= 本节点自行决策（行为与旧版逐位一致）；`true` = 外部期望速度过安全包络。**不要两路同时往闸门灌速度**——闸门层1 只做限幅/超时，不做优先级仲裁。
 - **传感器真机化（2026-09 更新）**：深度已真机 —— Pi 上由 Astra 驱动节点发布 `/camera/depth/image_raw`，本节点 `depth_source:=topic` 订阅（实测 ≈30Hz）；超声仍待（主路径：底盘 STM32 捕获 → 桥节点补丁发 `/ultrasonic`；备选：本包 `ultrasonic_node` GPIO）；光强走深度图代理。
 - **深度质量守门 + 时域上报（v2.9.17）**：守门阈值不变（valid% < 25% 或点数 < 300 判坏帧，fail-closed）；连续 `depth_bad_streak_n`（默认 3）轮拿不到可用深度 ⇒ 日志 + `/safety/status_text` **显式上报**降级（1Hz 刷新），拿到好帧自动解除。**纯观测**：不动阈值与决策。
 - **地面提取（v2.9.16，口径①）**：`cell` 成功时跳过 RANSAC（`cell_skip_ransac:=false` 可回历史行为）；同工装对照平面精度 0.98°/1.39° → **0.02°**，节点日志带 `fit=cell/ransac` 供现场判定。
@@ -164,6 +164,7 @@ ros2 run mechdog_ultrasonic ultrasonic_node
 | 其它 | `cmd_vel_topic`★ | /unsafe/cmd_vel | 速度指令发布话题（直连 /cmd_vel 仅测试） |
 | 速度仲裁 (L0) | `arbiter_enable`★ | false | **v2.9.25**：true = 外部期望速度（Nav2）→ 安全包络（只减不增 / 不产生动作）→ `cmd_vel_topic`；false = 本节点自行决策（接入前行为逐位一致）。**仅启动期**（不在运行期白名单） |
 | | `desired_cmd_topic` | /cmd_vel_nav | 期望速度输入话题（Nav2 输出；**默认待师兄确认 cmd_vel 拓扑后定**） |
+| | `desired_timeout_ms` | 300 | 期望速度超时（ms）：`arbiter_enable:=true` 时超过即判"上游没在给速度"⇒ 输出零速（fail-closed）。**仅启动期** |
 
 ## 近场点云（P3 起步）
 
@@ -364,4 +365,5 @@ Pi 上真机运行/汇报用的一组脚本（实时窗口、抓帧取证、离�
 - [ ] Stm32ChassisBridge 串口实机联调（协议已实现, 待硬件验证）
 - [ ] 建图真机化（Astra 真深度替换合成帧 + 真底盘 odom 位姿；Windows 侧静止/旋转扫描已由算法库 `tools/mapping_real_test` 验证）
 - [ ] 真机部署前：确认前向全盲 `SLOW_FORWARD` 策略与全局闸门的兜底关系（mechdog_navigation README「已知限制」#7）
-- [ ] Nav2 速度仲裁接入
+- [x] L0 速度仲裁**代码接入**（v2.9.25，默认关）：`arbiter_enable:=true` ⇒ Nav2 期望速度 → 安全包络 → `cmd_vel_topic`；`desired_timeout_ms` 300ms 超时零速；核心侧 `test_velocity_arbiter` 2036 断言 + 跨仓版本锁 20925
+- [ ] L0 速度仲裁**上真机**：待与师兄确认 `/cmd_vel` 拓扑（Nav2 直出 vs 闸门输出）后定 `desired_cmd_topic`，再用 `tools/arbiter_ab.sh` / `tools/arbiter_probe.py` 做开关 A/B
