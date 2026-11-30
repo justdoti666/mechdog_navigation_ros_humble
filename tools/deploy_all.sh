@@ -46,7 +46,9 @@ done <<< "$LOCAL_MD5"
 echo "  复核: $((N_LOCAL - MIS))/$N_LOCAL 一致"
 
 echo "=== 2) ROS 包部署 (WSL 构建 + scp + Pi 构建) ==="
-bash /c/Users/Public/deploy_roll.sh 2>&1 | grep -aE "finished|failed|error:|SCP_OK" | tail -4
+# 硬闸门（T32）：仓外 deploy_roll.sh 的 rc + SCP_OK 双判；失败即中止，
+# 不再"按旧代码重启节点"。闸门实现见 tools/deploy_gate.sh（可单独测）。
+bash "$(dirname "$0")/deploy_gate.sh" || { echo "!! 部署中止（见上）"; exit 1; }
 
 echo "=== 2b) 推 tools/ 脚本到 Pi:$PI_HOME/ (T1: 此前不推 tools, 干净 Pi 缺脚本) ==="
 TOOLS_SRC=/c/Users/老w/Documents/dsh/mechdog_navigation_ros/tools
