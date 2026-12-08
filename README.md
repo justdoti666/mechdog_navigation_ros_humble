@@ -1,5 +1,7 @@
 # mechdog_navigation_ros — 局部安全层 ROS2 胶水包
 
+> **ROS 2 Humble 版（Ubuntu 22.04）** — 2026-12-08 在官方 `ros:humble-ros-base` 容器实测：零源码改动构建通过（3 包），core `ctest` **10/10**，`colcon test-result` **79 tests, 0 errors, 0 failures, 0 skipped**。Jazzy（Ubuntu 24.04）保持兼容；构建布局要求（`mechdog_ultrasonic` 提到 `src/` 同级 + 换机清 `build/ install/ log/`）见下方《ROS2 版本》。
+
 将 `mechdog_navigation` 纯算法库（SensorFusion + PathPlanner）封装为 ROS2 节点，作为机械狗巡检的**局部安全层**，与 `quadruped_ws` 全局栈（Nav2 + 激光雷达 + AMCL + 栅格地图 + 安全闸门 + STM32 底盘桥）通过话题对接，构成完整的三库系统。
 
 > **真机状态（2026-09-25）**：已在 Pi 5B（Ubuntu 24.04 + Jazzy + Astra Pro）跑通 —— 深度订阅 ≈30Hz、控制路径端到端 **≈34ms**（不过网络；证据 `docs/PERF_TIMING_EVIDENCE.md`）；上位机/远程接口用 `/safety/terrain_grid`（4848 B/帧 ≈ **0.39 Mbit/s**，2.4GHz 弱网可传）。当前代码版本 **v2.9.25**（跨仓锁 `MECHDOG_CORE_VERSION_REQUIRED = 20925`；L0 速度仲裁已接入 `safety_node`，默认关 `arbiter_enable:=false`）。
@@ -43,7 +45,7 @@ Nav2 全局规划 ──► /unsafe/cmd_vel ──► [safety_gate_node 层1] �
 
 ```
 mechdog_navigation_ros/
-├── package.xml            # ROS2 包描述 (Jazzy 默认; Humble 改 ROS_DISTRO 即可)
+├── package.xml            # ROS2 包描述 (Jazzy/Humble 双发行版实测可构建, 2026-12-08)
 ├── CMakeLists.txt         # ament_cmake, 子目录引用 ../mechdog_navigation 算法库
 ├── src/safety_node.cpp    # 主节点: 融合+规划 -> /unsafe/cmd_vel + /fusion_result
 ├── src/rgb_stream.cpp     # RGB 回传+深度叠加: Astra ColorStream -> MJPEG, 叠加 DIST(中央平均)/NEAR(最近障碍) (Windows-only, 独立 cl 编译, 未纳入 colcon 构建)
@@ -120,7 +122,7 @@ ros2 run mechdog_ultrasonic ultrasonic_node
 - **安全闸门**：本包发布 `/unsafe/cmd_vel`，由 `cmd_vel_safety_gate_node` 统一安全检查（estop/超时/限幅）后转发 `/cmd_vel`。若想绕过闸门直发（仅测试）：`--ros-args -p cmd_vel_topic:=/cmd_vel`。
 - **L0 速度仲裁（v2.9.25，默认关）**：`arbiter_enable:=true` 时本包不再自己决定往哪走，而是把 Nav2 的期望速度过一遍安全包络（只减不增 / 不产生动作 / 不引入新阈值）再发到 `/unsafe/cmd_vel`；期望速度 300ms 未更新 ⇒ 零速。接入前须先确认师兄侧 `/cmd_vel` 拓扑（Nav2 直出 vs 闸门输出），再改 `desired_cmd_topic`。
 - **底盘通信**：`chassis_bridge_node` 订阅 `/cmd_vel`。默认 `bridge_type:=simulated`；真机 `bridge_type:=stm32` 时本包直接串口发 21 字节帧（协议同师兄）。**联调默认让 `wheel_board_bridge_node` 管串口，本包保持 simulated**，避免双写。**v2.9.23 (批B B12)**：上游看门狗 —— `/cmd_vel` 静默超 `cmd_vel_timeout_ms`（默认 500ms）⇒ 告警 + 周期性零速兜底帧（防 STM32 永久保持最后指令）。
-- **ROS2 版本**：本包按 Jazzy（Ubuntu 24.04）写法；若环境是 Humble（22.04），代码无需改，仅构建环境不同。
+- **ROS2 版本**：本包按 Jazzy（Ubuntu 24.04）写法；若环境是 Humble（22.04），代码无需改，仅构建环境不同。**2026-12-08 实测**：Docker `ros:humble-ros-base`（Ubuntu 22.04.5 / GCC 11.4）零源码改动 colcon 构建 3 包成功，core ctest 10/10，colcon test-result 79 tests 0 errors / 0 failures。两个前提：① 超声子包 `mechdog_ultrasonic` 提到 `src/` 同级（colcon 不发现嵌套包）；② 换发行版/换机前清掉 `build/ install/ log/`（CMakeCache 钉死旧发行版路径）。
 - **rgb_stream 安全**：`rgb_stream` 是无鉴权调试服务，绑定 `0.0.0.0`，局域网内任何设备都可查看摄像头画面与距离数据。仅限可信局域网调试使用，不要暴露到公网；如需长期运行建议改绑 `127.0.0.1`（改 `main` 中 `addr.sin_addr.s_addr`）或加反向代理鉴权。
 - **速度仲裁**：已由上条 **L0 速度仲裁（v2.9.25）**取代旧做法（v2.9.24 及以前是"本节点直接决策 + 建议 Nav2 另挂一路发布者"）。现在两条路二选一，由 `arbiter_enable` 决定：`false`（默认）= 本节点自行决策（行为与旧版逐位一致）；`true` = 外部期望速度过安全包络。**不要两路同时往闸门灌速度**——闸门层1 只做限幅/超时，不做优先级仲裁。
 - **传感器真机化（2026-09 更新）**：深度已真机 —— Pi 上由 Astra 驱动节点发布 `/camera/depth/image_raw`，本节点 `depth_source:=topic` 订阅（实测 ≈30Hz）；超声仍待（主路径：底盘 STM32 捕获 → 桥节点补丁发 `/ultrasonic`；备选：本包 `ultrasonic_node` GPIO）；光强走深度图代理。

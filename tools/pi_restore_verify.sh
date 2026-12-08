@@ -2,7 +2,7 @@
 # 恢复相机(红外模式) + 节点, 验证正常帧下全链路回归
 set +u
 export ROS_DOMAIN_ID=42
-source /opt/ros/jazzy/setup.bash 2>/dev/null
+for _d in /opt/ros/*/setup.bash; do [ -f "$_d" ] && { source "$_d"; break; }; done
 source $HOME/astra_ws/install/setup.bash 2>/dev/null
 source $HOME/mdw_ws/install/setup.bash 2>/dev/null
 pkill -9 -f astra_camera_node 2>/dev/null; sleep 3

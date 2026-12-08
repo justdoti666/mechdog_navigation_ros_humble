@@ -17,7 +17,7 @@ NEW=${2:-$HOME/pi_report_view.py}
 [ -f "$OLD" ] || { echo "缺旧窗口文件: $OLD (见脚本头部注释导出方法)"; exit 1; }
 [ -f "$NEW" ] || { echo "缺新窗口文件: $NEW"; exit 1; }
 export ROS_DOMAIN_ID=42
-source /opt/ros/jazzy/setup.bash 2>/dev/null
+for _d in /opt/ros/*/setup.bash; do [ -f "$_d" ] && { source "$_d"; break; }; done
 source $HOME/mdw_ws/install/setup.bash 2>/dev/null
 
 CPUT() { awk '{print $14+$15}' /proc/$1/stat 2>/dev/null || echo "-1"; }

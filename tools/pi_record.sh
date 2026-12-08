@@ -3,7 +3,7 @@ set +u
 export ROS_DOMAIN_ID=42
 REC=${REC:-20}
 export RECORD_SECONDS=$REC
-source /opt/ros/jazzy/setup.bash 2>/dev/null
+for _d in /opt/ros/*/setup.bash; do [ -f "$_d" ] && { source "$_d"; break; }; done
 source $HOME/astra_ws/install/setup.bash 2>/dev/null
 source $HOME/mdw_ws/install/setup.bash 2>/dev/null
 echo "录制时长=${REC}s"

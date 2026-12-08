@@ -16,7 +16,7 @@
 
 用法(在 Pi 上):
   export ROS_DOMAIN_ID=42
-  source /opt/ros/jazzy/setup.bash; source ~/mdw_ws/install/setup.bash
+  source /opt/ros/<你的发行版>/setup.bash; source ~/mdw_ws/install/setup.bash
   python3 pi_frame_grab.py 5 平地
     参数: 第1个 = 抓几帧(默认 5); 第2个 = 标签(默认 grab)
 """

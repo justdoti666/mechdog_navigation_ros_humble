@@ -1,7 +1,8 @@
 cmake_minimum_required(VERSION 3.16)
 project(mechdog_navigation_ros)
 
-# ROS2 版本兼容: Jazzy (Ubuntu 24.04) 默认; Humble 需改 ROS_DISTRO 环境变量, 代码无需改动
+# ROS2 版本兼容: Jazzy (Ubuntu 24.04) / Humble (Ubuntu 22.04) 均已实测零改动构建通过（2026-12-08）；
+# 注意 colcon 不发现嵌套包，mechdog_ultrasonic 须提到 src/ 同级（见 README 依赖节）。
 if(NOT CMAKE_CXX_STANDARD)
   set(CMAKE_CXX_STANDARD 20)
   set(CMAKE_CXX_STANDARD_REQUIRED ON)

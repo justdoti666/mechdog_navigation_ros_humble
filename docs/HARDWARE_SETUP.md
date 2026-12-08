@@ -172,7 +172,7 @@ Windows 版用了 winsock + GDI+，树莓派（Linux）需替换：
 
 ## 待确认信息清单（找师兄/看实物）
 
-- [ ] 树莓派 ROS2 具体版本（lyrical? humble?）
+- [x] 树莓派 ROS2 具体版本：Pi 5B = Jazzy（/opt/ros/jazzy）；开发 WSL：Ubuntu-24.04 = Jazzy、Ubuntu-26.04 = lyrical；主控板 = ROS 2 Humble（2026-12-08 实测零改动可构建）
 - [ ] 第二个 STM32 用途
 - [ ] 树莓派 ↔ STM32 通信方式（FDCAN / 串口）及指令格式
 - [ ] 师兄系统如何接收画面（协议/地址）→ 决定 rgb_stream 怎么对接

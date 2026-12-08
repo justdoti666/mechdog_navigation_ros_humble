@@ -1,7 +1,7 @@
 # tools/ — 真机(树莓派)脚本与汇报工装
 
 本目录收**在 Pi 上跑的运维/取证/汇报脚本**（节点源码在 `src/`，部署脚本见文末）。
-所有脚本假定：`export ROS_DOMAIN_ID=42`，且已 `source /opt/ros/jazzy/setup.bash` + `~/mdw_ws/install/setup.bash`。
+所有脚本假定：`export ROS_DOMAIN_ID=42`；ROS 环境由脚本自动探测（按字母序 source 第一个存在的 `/opt/ros/*/setup.bash`，Jazzy/Humble 通用，无需手工 export ROS_DISTRO）；工作区 `~/mdw_ws/install/setup.bash` 按脚本需要另行 source。
 
 ---
 

@@ -2,7 +2,7 @@
 # 起 safety_node(H=0.76) + 取状态/感知/深度流 读数
 set +u
 export ROS_DOMAIN_ID=42
-source /opt/ros/jazzy/setup.bash 2>/dev/null
+for _d in /opt/ros/*/setup.bash; do [ -f "$_d" ] && { source "$_d"; break; }; done
 source $HOME/mdw_ws/install/setup.bash 2>/dev/null
 pkill -9 -f '[s]afety_node' 2>/dev/null
 sleep 2

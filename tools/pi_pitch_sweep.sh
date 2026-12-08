@@ -2,7 +2,7 @@
 # 下压角扫描: 起节点逐步填 cloud_pitch_rad, 看 平面valid / tilt / h0 / in_fov 何时转正
 set +u
 export ROS_DOMAIN_ID=42
-source /opt/ros/jazzy/setup.bash 2>/dev/null
+for _d in /opt/ros/*/setup.bash; do [ -f "$_d" ] && { source "$_d"; break; }; done
 source $HOME/mdw_ws/install/setup.bash 2>/dev/null
 H=0.76
 for P in 0.0000 0.2618 0.4363 0.6109; do

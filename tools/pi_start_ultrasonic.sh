@@ -11,7 +11,7 @@
 #   LOG=$HOME/ultra.log bash pi_start_ultrasonic.sh
 #
 # 说明:
-#   · 需要已 `source /opt/ros/jazzy/setup.bash` + 工作区 install (与 tools/ 其他脚本同前提);
+#   · 需要已 `source /opt/ros/<你的发行版>/setup.bash` + 工作区 install (与 tools/ 其他脚本同前提);
 #   · 只在 **Pi GPIO 路线**(备选路线) 用; 主路线是 STM32 桥发布 /ultrasonic, 那时**不要**起本节点
 #     (两个发布者会抢话题, 见 docs/STM32_ULTRASONIC_SPEC.md §4.3);
 #   · 起完可用 `tools/ultra_failclosed_check.sh`(判 fail-closed) 与 `tools/ultra_capture.sh`(取证) 复核。
@@ -21,7 +21,7 @@ LOG="${LOG:-$HOME/ultrasonic_node.log}"
 ACTIVE="${ACTIVE:-0,1,2,3}"
 
 if ! command -v ros2 >/dev/null 2>&1; then
-  echo "[错误] 找不到 ros2 —— 请先 source /opt/ros/jazzy/setup.bash 与工作区 install/setup.bash" >&2
+  echo "[错误] 找不到 ros2 —— 请先 source /opt/ros/<你的发行版>/setup.bash 与工作区 install/setup.bash" >&2
   exit 2
 fi
 

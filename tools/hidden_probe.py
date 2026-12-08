@@ -25,7 +25,7 @@
 
 用法（Pi 上）
 -------------
-    source /opt/ros/jazzy/setup.bash && export ROS_DOMAIN_ID=42
+    source /opt/ros/<你的发行版>/setup.bash && export ROS_DOMAIN_ID=42
     python3 hidden_probe.py --preflight                 # 前置检查：链路/超声/深度是否真在
     python3 hidden_probe.py --label label.json --out raw.jsonl --secs 20
     python3 hidden_probe.py --label label.json --out raw.jsonl --symbols 5   # 标 5 个测点后退出
@@ -54,7 +54,7 @@ try:
     from sensor_msgs.msg import Image
     from std_msgs.msg import String
 except Exception as exc:  # pragma: no cover - 无 ROS 环境时给出人话
-    print(f"[hidden_probe] 需要 ROS2 环境（source /opt/ros/jazzy/setup.bash）: {exc}", file=sys.stderr)
+    print(f"[hidden_probe] 需要 ROS2 环境（source /opt/ros/<你的发行版>/setup.bash）: {exc}", file=sys.stderr)
     raise
 
 try:

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set +u
 export ROS_DOMAIN_ID=42
-source /opt/ros/jazzy/setup.bash 2>/dev/null
+for _d in /opt/ros/*/setup.bash; do [ -f "$_d" ] && { source "$_d"; break; }; done
 source $HOME/astra_ws/install/setup.bash 2>/dev/null
 source $HOME/mdw_ws/install/setup.bash 2>/dev/null
 echo "清理前: safety_node=$(pgrep -c -f '[s]afety_node' || echo 0)"
