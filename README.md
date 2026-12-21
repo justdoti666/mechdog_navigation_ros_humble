@@ -1,5 +1,7 @@
 # mechdog_navigation_ros — 局部安全层 ROS2 胶水包
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
+
 > **ROS 2 Humble 版（Ubuntu 22.04）** — 2026-12-08 在官方 `ros:humble-ros-base` 容器实测：零源码改动构建通过（3 包），core `ctest` **10/10**，`colcon test-result` **79 tests, 0 errors, 0 failures, 0 skipped**。Jazzy（Ubuntu 24.04）保持兼容；构建布局要求（`mechdog_ultrasonic` 提到 `src/` 同级 + 换机清 `build/ install/ log/`）见下方《ROS2 版本》。
 
 将 `mechdog_navigation` 纯算法库（SensorFusion + PathPlanner）封装为 ROS2 节点，作为机械狗巡检的**局部安全层**，与 `quadruped_ws` 全局栈（Nav2 + 激光雷达 + AMCL + 栅格地图 + 安全闸门 + STM32 底盘桥）通过话题对接，构成完整的三库系统。
